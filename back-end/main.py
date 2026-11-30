@@ -10,8 +10,10 @@ from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import User, UserSession, UserBudget, Category, BudgetAllocation, Transaction
-from schemas import UserCreate, UserOut, UserLogin, PasswordChange, BudgetCreate, BudgetOut, CategoryOut, TransactionCreate, TransactionOut, MONTH_PATTERN
+from schemas import UserCreate, UserOut, UserLogin, PasswordChange, BudgetCreate, BudgetOut, CategoryOut, TransactionCreate, TransactionOut, MONTH_PATTERN, ChatRequest, ChatResponse
 from security import new_session_token, hash_token, session_expiry, SESSION_LIFETIME, utc_now, IS_PRODUCTION, COOKIE_SECURE
+from summary import build_month_summary
+from chatbot import ask_assistant, AssistantUnavailable
 
 
 
@@ -346,3 +348,24 @@ def create_transaction(
     
     return transaction
 
+#AI chatbout request
+@app.post("/api/chatbot", response_model=ChatResponse)
+def chat(
+    chat_in: ChatRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # The user comes from the session cookie, so the assistant only ever sees their own budget
+    summary = build_month_summary(db, current_user.id, chat_in.month)
+
+    try:
+        reply = ask_assistant(chat_in.message, summary)
+    except AssistantUnavailable as error:
+        # Log what failed, never the user's message
+        print(f"Assistant unavailable for user {current_user.id}: {error}")
+        raise HTTPException(
+            status_code=503,
+            detail="The assistant is unavailable right now. Please try again later.",
+        )
+
+    return {"reply": reply}

@@ -1,8 +1,8 @@
 from datetime import date, datetime
-from typing import Literal
-from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from decimal import Decimal
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 
@@ -92,3 +92,17 @@ class TransactionOut(BaseModel):
     description: str | None
     transaction_date: date
     created_at: datetime
+
+
+
+
+# --- AI assistant (POST /api/chatbot) ---
+
+class ChatRequest(BaseModel):
+    # Spaces are trimmed first, so "   " counts as empty and is rejected
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    month: str = Field(pattern=MONTH_PATTERN)  # the user's local month, e.g. "2026-11"
+
+
+class ChatResponse(BaseModel):
+    reply: str
