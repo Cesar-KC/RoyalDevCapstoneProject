@@ -2,7 +2,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 
 // Shared looks (same values as the dashboard cards)
 const NAVY = "text-[#1b2559]";
-const cardClass = "h-full rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
+const cardClass = "flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60";
 
 const INCOME_COLOR = "#059669"; // emerald-600
 const SPENT_COLOR = "#3563e3"; // app blue
@@ -106,9 +106,9 @@ function TrendChart({ trend, currentMonth, failed }) {
     <section className={cardClass}>
       {header}
       <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-400">
-        {rangeLabel(data[0].month, last.month)} · Income vs. spending ($)
+          Income vs. Spending
       </p>
-      <div className="mt-4">
+      <div className="mt-auto pt-4">
         <ResponsiveContainer width="100%" height={280}>
           {/* Extra right margin leaves room for the INCOME / SPENT labels */}
           <LineChart data={data} margin={{ top: 12, right: 80, bottom: 0, left: 0 }}>

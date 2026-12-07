@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 
 // Shared looks (same values as the dashboard cards)
 const NAVY = "text-[#1b2559]";
-const cardClass = "h-full rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
+const cardClass = "h-full rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60";
 const linkClass = "text-sm font-semibold text-[#3563e3] hover:underline";
 
 const PLANNED_COLOR = "#cbd5e1"; // slate-300
@@ -102,7 +102,7 @@ function SpendingByCategoryChart({ summary, failed }) {
     <section className={cardClass}>
       {header}
       <div className="mt-6">
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={240}>
           <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
             <CartesianGrid vertical={false} stroke="#e2e8f0" />
             <XAxis

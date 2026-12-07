@@ -7,10 +7,13 @@ import TrendChart from "./TrendChart";
 
 // Shared looks (same values as the login and register pages)
 const NAVY = "text-[#1b2559]";
-const cardClass = "h-full rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
+const cardClass = "h-full rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60";
 const linkClass = "text-sm font-semibold text-[#3563e3] hover:underline";
 const buttonLinkClass =
   "inline-block rounded-xl bg-[#3563e3] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-[#2b54cc]";
+
+// How many of this month's transactions the dashboard lists (the Transactions page has them all)
+const RECENT_COUNT = 4;
 
 // Colors for the small square next to each recent transaction, by category kind
 const KIND_BADGE = {
@@ -48,7 +51,7 @@ function formatDollars(amount) {
   return amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
-// One "Needs" / "Wants" row: dot, amounts, percent, and a progress bar
+// One "Needs" / "Wants" row: dot, percent, and a progress bar (dollar details are on the Budget page)
 function ProgressRow({ label, dotClass, barClass, totals }) {
   const over = totals.left < 0;
   let percent = 0;
@@ -66,14 +69,6 @@ function ProgressRow({ label, dotClass, barClass, totals }) {
           {Math.round(percent)}%
         </span>
       </div>
-      <p className="mt-1 text-sm text-slate-500">
-        {formatDollars(totals.spent)} of {formatDollars(totals.planned)} ·{" "}
-        {over ? (
-          <span className="text-red-600">{formatDollars(-totals.left)} over</span>
-        ) : (
-          `${formatDollars(totals.left)} left`
-        )}
-      </p>
       <div className="mt-2 h-2 w-full rounded-full bg-slate-100">
         {/* The width is calculated at runtime, so it uses an inline style, not a Tailwind class */}
         <div
@@ -153,14 +148,7 @@ function BudgetBlock({ month, budget, budgetFailed, categories, transactions }) 
         )}
       </p>
 
-      {summary.missingIncome > 0 && (
-        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Still expecting {formatDollars(summary.missingIncome)} of income. If it doesn't arrive:{" "}
-          <span className={summary.worstCaseSavings < 0 ? "font-semibold text-red-600" : "font-semibold"}>
-            {formatDollars(summary.worstCaseSavings)}
-          </span>
-        </p>
-      )}
+      <p className="mt-1 text-sm text-slate-400">Assumes expected income and planned spending</p>
 
       <div className="mt-8 flex flex-col gap-6">
         <ProgressRow label="Needs" dotClass="bg-blue-600" barClass="bg-blue-600" totals={needs} />
@@ -200,7 +188,7 @@ function RecentBlock({ transactions, recentFailed, categoriesById }) {
     return (
       <section className={cardClass}>
         {header}
-        <p className="mt-4 text-slate-500">No transactions yet.</p>
+        <p className="mt-4 text-slate-500">No transactions this month yet.</p>
         <Link to="/transactions" className={`mt-6 ${buttonLinkClass}`}>
           Add a transaction
         </Link>
@@ -250,7 +238,6 @@ function DashboardPage() {
   const [budget, setBudget] = useState(null);
   const [budgetFailed, setBudgetFailed] = useState(false);
   const [monthTransactions, setMonthTransactions] = useState([]);
-  const [recent, setRecent] = useState([]);
   const [recentFailed, setRecentFailed] = useState(false);
   const [summary, setSummary] = useState(null);
   const [summaryFailed, setSummaryFailed] = useState(false);
@@ -266,7 +253,6 @@ function DashboardPage() {
           fetch("/api/categories"),
           fetch(`/api/budgets?month=${month}`),
           fetch(`/api/transactions?month=${month}`),
-          fetch("/api/transactions/recent?limit=5"),
           fetch(`/api/summary?month=${month}`),
           fetch(`/api/summary/trend?month=${month}`),
         ]);
@@ -275,7 +261,6 @@ function DashboardPage() {
           categoriesResponse,
           budgetResponse,
           monthResponse,
-          recentResponse,
           summaryResponse,
           trendResponse,
         ] = responses;
@@ -290,7 +275,6 @@ function DashboardPage() {
         const allCategories = categoriesResponse.status === 200 ? await categoriesResponse.json() : [];
         const savedBudget = budgetResponse.status === 200 ? await budgetResponse.json() : null;
         const thisMonth = monthResponse.status === 200 ? await monthResponse.json() : [];
-        const latest = recentResponse.status === 200 ? await recentResponse.json() : [];
         const monthSummaryData = summaryResponse.status === 200 ? await summaryResponse.json() : null;
         const trendData = trendResponse.status === 200 ? await trendResponse.json() : [];
 
@@ -302,8 +286,7 @@ function DashboardPage() {
             : categoriesResponse.status !== 200 || monthResponse.status !== 200
         );
         setMonthTransactions(thisMonth);
-        setRecent(latest);
-        setRecentFailed(recentResponse.status !== 200 || categoriesResponse.status !== 200);
+        setRecentFailed(monthResponse.status !== 200 || categoriesResponse.status !== 200);
         setSummary(monthSummaryData);
         setSummaryFailed(summaryResponse.status !== 200);
         setTrend(trendData);
@@ -326,17 +309,20 @@ function DashboardPage() {
 
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
   const budgetCategories = categories.filter((category) => category.kind !== "income");
+  // This month's transactions arrive newest first, so the first few are the most recent
+  const recent = monthTransactions.slice(0, RECENT_COUNT);
 
   return (
     <div className="min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-6 pb-16">
-        <h1 className={`mt-8 text-5xl font-medium tracking-tight ${NAVY}`}>Welcome, {user.name}</h1>
+      <main className="mx-auto max-w-[1536px] px-6 pb-12 lg:px-10">
+        <h1 className={`mt-2 text-4xl font-medium tracking-tight ${NAVY}`}>Welcome, {user.name}</h1>
 
-        {/* Row 1: budget | recent transactions. Rows 2-3: full-width charts */}
-        <div className="mt-10 grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+        {/* Columns follow the space actually available (a container query), so opening the
+            AI Assistant panel reflows the cards: 3 columns -> 2 -> 1 */}
+        <div className="@container mt-6">
+          <div className="grid gap-6 @3xl:grid-cols-2 @6xl:grid-cols-3">
             <BudgetBlock
               month={month}
               budget={budget}
@@ -344,19 +330,18 @@ function DashboardPage() {
               categories={budgetCategories}
               transactions={monthTransactions}
             />
-          </div>
-          <div className="lg:col-span-2">
             <RecentBlock
               transactions={recent}
               recentFailed={recentFailed}
               categoriesById={categoriesById}
             />
-          </div>
-          <div className="lg:col-span-5">
-            <SpendingByCategoryChart summary={summary} failed={summaryFailed} />
-          </div>
-          <div className="lg:col-span-5">
-            <TrendChart trend={trend} currentMonth={month} failed={trendFailed} />
+            {/* Full width when there are 2 columns, one column when there are 3 */}
+            <div className="@3xl:col-span-2 @6xl:col-span-1">
+              <TrendChart trend={trend} currentMonth={month} failed={trendFailed} />
+            </div>
+            <div className="col-span-full">
+              <SpendingByCategoryChart summary={summary} failed={summaryFailed} />
+            </div>
           </div>
         </div>
       </main>

@@ -34,7 +34,7 @@ function Navbar() {
 
   return (
     <>
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+        <header className="mx-auto flex max-w-[1536px] items-center justify-between px-6 py-6 lg:px-10">
         <span className={`text-lg font-semibold uppercase tracking-[0.25em] ${NAVY}`}>Royal Budget</span>
         <div className="flex items-center gap-3">
           <nav className="flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm">
