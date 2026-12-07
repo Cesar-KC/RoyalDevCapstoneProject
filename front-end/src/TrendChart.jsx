@@ -23,13 +23,6 @@ function monthName(month, options) {
   return new Date(year, monthNumber - 1, 1).toLocaleString("en-US", options);
 }
 
-// Subtitle range: "OCT – DEC", or "NOV 2025 – APR 2026" when it crosses a year
-function rangeLabel(first, last) {
-  const sameYear = first.slice(0, 4) === last.slice(0, 4);
-  const options = sameYear ? { month: "short" } : { month: "short", year: "numeric" };
-  return `${monthName(first, options)} – ${monthName(last, options)}`.toUpperCase();
-}
-
 // "INCOME" / "SPENT" written next to the last point of its line (instead of a legend)
 function EndLabel({ x, y, index, lastIndex, text, color, dy }) {
   if (index !== lastIndex) return null;
