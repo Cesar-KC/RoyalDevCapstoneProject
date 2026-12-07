@@ -10,10 +10,11 @@ from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import User, UserSession, UserBudget, Category, BudgetAllocation, Transaction
-from schemas import UserCreate, UserOut, UserLogin, PasswordChange, BudgetCreate, BudgetOut, CategoryOut, TransactionCreate, TransactionOut, MONTH_PATTERN, ChatRequest, ChatResponse
+
 from security import new_session_token, hash_token, session_expiry, SESSION_LIFETIME, utc_now, IS_PRODUCTION, COOKIE_SECURE
-from summary import build_month_summary
 from chatbot import ask_assistant, AssistantUnavailable
+from schemas import UserCreate, UserOut, UserLogin, PasswordChange, BudgetCreate, BudgetOut, CategoryOut, TransactionCreate, TransactionOut, MONTH_PATTERN, ChatRequest, ChatResponse, SummaryOut, TrendPointOut
+from summary import build_month_summary, build_trend
 
 
 
@@ -369,3 +370,24 @@ def chat(
         )
 
     return {"reply": reply}
+
+
+#--- Data Visualisation(trends, spending by category) ---
+@app.get("/api/summary", response_model=SummaryOut)
+def get_summary(
+    month: str = Query(pattern=MONTH_PATTERN),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # One month in full detail; feeds the spending-by-category chart
+    return build_month_summary(db, current_user.id, month)
+
+
+@app.get("/api/summary/trend", response_model=list[TrendPointOut])
+def get_trend(
+    month: str = Query(pattern=MONTH_PATTERN),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # The last 6 months ending with `month` (the user's current local month)
+    return build_trend(db, current_user.id, month)

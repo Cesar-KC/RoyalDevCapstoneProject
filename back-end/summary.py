@@ -1,12 +1,12 @@
-'''Monthly budget summary'''
+'''Budget summaries, one user'''
 
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import extract, func, select
 from sqlalchemy.orm import Session
 
-from models import Category, Transaction, UserBudget
+from models import BudgetAllocation, Category, Transaction, UserBudget
 
 ZERO = Decimal("0.00")
 
@@ -119,3 +119,77 @@ def group_totals(rows: list[dict], kind: str) -> dict:
             for row in group
         ],
     }
+
+
+#SUMMARY for 6-month trends insight
+
+
+TREND_MONTHS = 6  
+
+
+def shift_month(month: str, offset: int) -> str:
+    """ shift_months to desired date, works across years """
+    year, mon = (int(part) for part in month.split("-"))
+    total = year * 12 + (mon - 1) + offset
+    return f"{total // 12:04d}-{total % 12 + 1:02d}"
+
+
+def build_trend(db: Session, user_id: int, month: str, months: int = TREND_MONTHS) -> list[dict]:
+    """
+    Income, spending, plan and savings for each of the last `months` months,
+    ending with `month`, oldest first. Months with no data come back as zeros
+    so the chart always shows every month in order.
+
+    Two queries total, however many months are requested.
+    """
+    first_month = shift_month(month, -(months - 1))
+    start, _ = month_range(first_month)
+    _, end = month_range(month)
+
+    # Query 1: income and expense totals per month (this user only)
+    year_col = extract("year", Transaction.transaction_date)
+    month_col = extract("month", Transaction.transaction_date)
+    totals = db.execute(
+        select(year_col, month_col, Transaction.transaction_type, func.sum(Transaction.amount))
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.transaction_date >= start,
+            Transaction.transaction_date < end,
+        )
+        .group_by(year_col, month_col, Transaction.transaction_type)
+    ).all()
+
+    # Query 2: planned spending for each budget in the range (sum of its allocations)
+    planned_rows = db.execute(
+        select(UserBudget.budget_month, func.coalesce(func.sum(BudgetAllocation.amount), 0))
+        .outerjoin(BudgetAllocation, BudgetAllocation.budget_id == UserBudget.id)
+        .where(
+            UserBudget.user_id == user_id,
+            UserBudget.budget_month >= start,
+            UserBudget.budget_month < end,
+        )
+        .group_by(UserBudget.id, UserBudget.budget_month)
+    ).all()
+
+    # Look-up tables keyed by "YYYY-MM"
+    income: dict[str, Decimal] = {}
+    spent: dict[str, Decimal] = {}
+    for year, mon, transaction_type, amount in totals:
+        key = f"{int(year):04d}-{int(mon):02d}"
+        target = income if transaction_type == "income" else spent
+        target[key] = target.get(key, ZERO) + Decimal(amount)
+    planned = {budget_month.strftime("%Y-%m"): Decimal(amount) for budget_month, amount in planned_rows}
+
+    trend = []
+    for offset in range(months):
+        key = shift_month(first_month, offset)
+        month_income = income.get(key, ZERO)
+        month_spent = spent.get(key, ZERO)
+        trend.append({
+            "month": key,
+            "income": month_income,
+            "spent": month_spent,
+            "planned": planned.get(key),  # None when the month has no budget
+            "saved": month_income - month_spent,
+        })
+    return trend

@@ -96,7 +96,7 @@ class TransactionOut(BaseModel):
 
 
 
-# --- AI assistant (POST /api/chatbot) ---
+# --- AI assistant schemas (POST /api/chatbot) ---
 
 class ChatRequest(BaseModel):
     # Spaces are trimmed first, so "   " counts as empty and is rejected
@@ -106,3 +106,48 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+
+
+
+# --- Budget summaries schemas(GET /api/summary, GET /api/summary/trend) ---
+
+class CategorySummaryOut(BaseModel):
+    id: int
+    name: str
+    planned: float
+    spent: float
+    remaining: float
+
+
+class GroupSummaryOut(BaseModel):
+    planned: float
+    spent: float
+    remaining: float
+    categories: list[CategorySummaryOut]
+
+
+class SummaryOut(BaseModel):
+    month: str
+    has_budget: bool
+    income_received: float
+    spent: float
+    saved_so_far: float
+    # Only filled in when the month has a budget; null otherwise
+    needs_pct: int | None = None
+    wants_pct: int | None = None
+    savings_pct: int | None = None
+    expected_income: float | None = None
+    planned_spending: float | None = None
+    planned_savings: float | None = None
+    budget_left: float | None = None
+    projected_savings: float | None = None
+    needs: GroupSummaryOut | None = None
+    wants: GroupSummaryOut | None = None
+
+
+class TrendPointOut(BaseModel):
+    month: str               # "2026-11"
+    income: float            # income received that month
+    spent: float             # expenses that month
+    planned: float | None    # planned spending; null when the month has no budget
+    saved: float             # income - spent
