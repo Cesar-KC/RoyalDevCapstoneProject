@@ -3,31 +3,46 @@ import { useNavigate } from "react-router";
 import Navbar from "./Navbar";
 
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/; // e.g. 12, 12.5, 12.49
+const RECENT_COUNT = 3; // History rows shown before "Show all"
 
 // Shared looks (same values as the other pages)
 const NAVY = "text-[#1b2559]";
-const cardClass = "rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
+const cardClass = "rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60";
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
 const labelClass = "text-sm font-semibold text-slate-700";
 const arrowButtonClass =
   "flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:text-slate-900";
+const pillGroupClass = "inline-flex rounded-full border border-slate-200 bg-slate-50 p-1";
+const pillClass = "rounded-full px-4 py-1.5 text-sm font-semibold transition";
+const pillIdleClass = "text-slate-600 hover:text-slate-900";
 
-// Per-type looks for the two blocks
+// Per-type looks
 const TYPE_STYLE = {
   income: {
-    title: "Income",
+    label: "Income",
     sign: "+",
     icon: "bg-emerald-50 text-emerald-700",
+    pill: "bg-emerald-600 text-white shadow-sm",
     button: "bg-emerald-600 shadow-emerald-500/30 hover:bg-emerald-700",
+    amount: "text-emerald-600",
   },
   expense: {
-    title: "Expenses",
+    label: "Expense",
     sign: "−",
     icon: "bg-red-50 text-red-600",
+    pill: "bg-[#3563e3] text-white shadow-sm",
     button: "bg-[#3563e3] shadow-blue-500/30 hover:bg-[#2b54cc]",
+    amount: NAVY,
   },
 };
+
+// History filter choices
+const FILTERS = [
+  { value: "all", label: "All", empty: "No transactions this month." },
+  { value: "income", label: "Income", empty: "No income this month." },
+  { value: "expense", label: "Expenses", empty: "No expenses this month." },
+];
 
 // "2026-10" for the user's local month
 function currentMonth() {
@@ -62,7 +77,6 @@ function formatDollars(amount) {
   return amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
-// The type is no longer part of the form: each block has a fixed type
 function emptyForm() {
   return {
     amount: "",
@@ -81,10 +95,10 @@ function sortNewestFirst(list) {
   );
 }
 
-// One "add" form with a fixed type ("income" or "expense").
-// Same validation and same POST as before; after saving it hands the new transaction to the page.
-function TransactionForm({ type, categories, month, onSaved }) {
+// One "add" form. The Expense | Income toggle sets the type and which categories are offered.
+function AddTransactionCard({ categories, month, onSaved }) {
   const navigate = useNavigate();
+  const [type, setType] = useState("expense");
   const [form, setForm] = useState(emptyForm());
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -92,6 +106,14 @@ function TransactionForm({ type, categories, month, onSaved }) {
   const categoryOptions = categories.filter((category) =>
     type === "income" ? category.kind === "income" : category.kind !== "income"
   );
+
+  // Switching type: the chosen category belongs to the other type, so clear it (keep the rest)
+  function handleTypeChange(nextType) {
+    if (nextType === type) return;
+    setType(nextType);
+    setForm({ ...form, categoryId: "" });
+    setMessage("");
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -152,126 +174,183 @@ function TransactionForm({ type, categories, month, onSaved }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 grid gap-4 sm:grid-cols-2">
-      <label className="flex flex-col gap-2">
-        <span className={labelClass}>Amount ($)</span>
-        <input
-          type="number"
-          name="amount"
-          min="0.01"
-          step="0.01"
-          value={form.amount}
-          onChange={handleChange}
-          required
-          className={inputClass}
-        />
-      </label>
+    <section className={cardClass}>
+      <h2 className={`text-xl ${NAVY}`}>Add transaction</h2>
 
-      <label className="flex flex-col gap-2">
-        <span className={labelClass}>Category</span>
-        <select
-          name="categoryId"
-          value={form.categoryId}
-          onChange={handleChange}
-          required
-          className={inputClass}
-        >
-          <option value="">Choose a category</option>
-          {categoryOptions.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <span className={labelClass}>Transaction type:</span>
+        <div className={pillGroupClass} role="group" aria-label="Transaction type">
+          {["expense", "income"].map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={type === option}
+              onClick={() => handleTypeChange(option)}
+              className={`${pillClass} ${type === option ? TYPE_STYLE[option].pill : pillIdleClass}`}
+            >
+              {TYPE_STYLE[option].label}
+            </button>
           ))}
-        </select>
-      </label>
+        </div>
+      </div>
 
-      <label className="flex flex-col gap-2">
-        <span className={labelClass}>Date</span>
-        <input
-          type="date"
-          name="transactionDate"
-          value={form.transactionDate}
-          onChange={handleChange}
-          required
-          className={inputClass}
-        />
-      </label>
+      {/* One row on wide screens, two columns on tablets, stacked on phones */}
+      <form
+        onSubmit={handleSubmit}
+        className="mt-5 grid items-end gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1.4fr_1fr_1.6fr_auto]"
+      >
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Amount ($)</span>
+          <input
+            type="number"
+            name="amount"
+            min="0.01"
+            step="0.01"
+            value={form.amount}
+            onChange={handleChange}
+            required
+            className={inputClass}
+          />
+        </label>
 
-      <label className="flex flex-col gap-2">
-        <span className={labelClass}>Notes (optional)</span>
-        <input
-          type="text"
-          name="description"
-          maxLength={255}
-          value={form.description}
-          onChange={handleChange}
-          className={inputClass}
-        />
-      </label>
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Category</span>
+          <select
+            name="categoryId"
+            value={form.categoryId}
+            onChange={handleChange}
+            required
+            className={inputClass}
+          >
+            <option value="">Choose a category</option>
+            {categoryOptions.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <div className="flex items-center justify-between gap-4 sm:col-span-2">
-        <p className="text-sm text-slate-600">{message}</p>
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Date</span>
+          <input
+            type="date"
+            name="transactionDate"
+            value={form.transactionDate}
+            onChange={handleChange}
+            required
+            className={inputClass}
+          />
+        </label>
+
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Notes (optional)</span>
+          <input
+            type="text"
+            name="description"
+            maxLength={255}
+            value={form.description}
+            onChange={handleChange}
+            className={inputClass}
+          />
+        </label>
+
         <button
           type="submit"
           disabled={saving}
-          className={`shrink-0 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg transition disabled:opacity-60 ${TYPE_STYLE[type].button}`}
+          className={`rounded-xl px-6 py-3 text-sm font-semibold text-white shadow-lg transition disabled:opacity-60 md:col-span-2 xl:col-span-1 ${TYPE_STYLE[type].button}`}
         >
-          {saving ? "Saving..." : "Add transaction"}
+          {saving ? "Saving..." : "Add"}
         </button>
-      </div>
-    </form>
+      </form>
+
+      {message && <p className="mt-3 text-sm text-slate-600">{message}</p>}
+    </section>
   );
 }
 
-// One block: header with total, the add form, then that type's list for the month
-function TransactionBlock({ type, total, categories, month, onSaved, items, loading, categoryNames }) {
-  const style = TYPE_STYLE[type];
+// All of the month's transactions in one list: 8 most recent, "Show all" expands and scrolls
+function HistoryCard({ transactions, loading, categoryNames }) {
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState(false);
+
+  const filtered =
+    filter === "all" ? transactions : transactions.filter((t) => t.transaction_type === filter);
+  const visible = expanded ? filtered : filtered.slice(0, RECENT_COUNT);
+  const emptyText = FILTERS.find((option) => option.value === filter).empty;
 
   return (
     <section className={cardClass}>
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <span
-            className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-semibold ${style.icon}`}
-          >
-            {style.sign}
-          </span>
-          <h2 className={`text-xl ${NAVY}`}>{style.title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className={`text-xl ${NAVY}`}>History</h2>
+        <div className={pillGroupClass} role="group" aria-label="Filter history">
+          {FILTERS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={filter === option.value}
+              onClick={() => setFilter(option.value)}
+              className={`${pillClass} ${
+                filter === option.value ? `bg-white shadow-sm ${NAVY}` : pillIdleClass
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
-        <span className={`font-semibold ${NAVY}`}>{formatDollars(total)}</span>
       </div>
 
-      <TransactionForm type={type} categories={categories} month={month} onSaved={onSaved} />
-
-      <div className="mt-8 border-t border-slate-100 pt-4">
+      <div className="mt-4 border-t border-slate-100">
         {loading ? (
           <p className="py-6 text-center text-sm text-slate-500">Loading...</p>
-        ) : items.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">No transactions this month.</p>
+        ) : filtered.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-500">{emptyText}</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {items.map((t) => (
-              <li key={t.id} className="flex items-center gap-4 py-3">
-                {/* min-w-0 lets this column shrink, so long notes can be cut with "…" */}
-                <div className="min-w-0 flex-1">
-                  <p className={`font-semibold ${NAVY}`}>
-                    {categoryNames.get(t.category_id) ?? "Uncategorized"}
+          // Expanded: about 15 rows tall, then the list scrolls inside the card
+          <ul className={`divide-y divide-slate-100 ${expanded ? "max-h-[45rem] overflow-y-auto pr-2" : ""}`}>
+            {visible.map((t) => {
+              const style = TYPE_STYLE[t.transaction_type];
+              return (
+                <li key={t.id} className="flex items-center gap-4 py-3">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-semibold ${style.icon}`}
+                  >
+                    {style.sign}
+                  </span>
+                  {/* min-w-0 lets this column shrink, so long notes can be cut with "…" */}
+                  <p className="min-w-0 flex-1 truncate" title={t.description || undefined}>
+                    <span className={`font-semibold ${NAVY}`}>
+                      {categoryNames.get(t.category_id) ?? "Uncategorized"}
+                    </span>
+                    {t.description && <span className="text-slate-500"> · {t.description}</span>}
                   </p>
-                  {t.description && (
-                    <p className="truncate text-sm text-slate-500" title={t.description}>
-                      {t.description}
+                  <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-6">
+                    <p className={`whitespace-nowrap font-semibold ${style.amount}`}>
+                      {style.sign}
+                      {formatDollars(t.amount)}
                     </p>
-                  )}
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className={`whitespace-nowrap font-semibold ${NAVY}`}>{formatDollars(t.amount)}</p>
-                  <p className="whitespace-nowrap text-sm text-slate-500">{t.transaction_date}</p>
-                </div>
-              </li>
-            ))}
+                    <p className="whitespace-nowrap text-sm text-slate-500 sm:w-24 sm:text-right">
+                      {t.transaction_date}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
+
+      {!loading && filtered.length > RECENT_COUNT && (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:text-slate-900"
+          >
+            {expanded ? "Show less" : `Show all (${filtered.length})`}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -346,7 +425,7 @@ function TransactionsPage() {
     };
   }, [month, navigate]);
 
-  // Called by either form after a successful save
+  // Called by the form after a successful save
   function handleSaved(saved) {
     if (saved.transaction_date.slice(0, 7) === month) {
       setTransactions((current) => sortNewestFirst([saved, ...current]));
@@ -354,10 +433,12 @@ function TransactionsPage() {
   }
 
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-  const incomeItems = transactions.filter((t) => t.transaction_type === "income");
-  const expenseItems = transactions.filter((t) => t.transaction_type === "expense");
-  const incomeTotal = incomeItems.reduce((sum, t) => sum + t.amount, 0);
-  const expenseTotal = expenseItems.reduce((sum, t) => sum + t.amount, 0);
+  const incomeTotal = transactions
+    .filter((t) => t.transaction_type === "income")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const expenseTotal = transactions
+    .filter((t) => t.transaction_type === "expense")
+    .reduce((sum, t) => sum + t.amount, 0);
   const net = Math.round((incomeTotal - expenseTotal) * 100) / 100;
 
   // Net activity: green "+" when positive, red "−" when negative, plain at zero
@@ -368,21 +449,31 @@ function TransactionsPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       <Navbar />
-      
-      <main className="mx-auto max-w-6xl px-6 py-12">
-        <h1 className={`text-5xl font-medium tracking-tight ${NAVY}`}>Transactions</h1>
 
-        <div className="mt-8 flex items-center gap-3">
-          <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} className={arrowButtonClass}>
+      <main className="mx-auto max-w-[1536px] px-6 pb-12 lg:px-10">
+        <h1 className={`mt-2 text-4xl font-medium tracking-tight ${NAVY}`}>Transactions</h1>
+
+        <div className="mt-6 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMonth(shiftMonth(month, -1))}
+            className={arrowButtonClass}
+            aria-label="Previous month"
+          >
             ←
           </button>
           <h2 className={`min-w-44 text-center text-lg font-semibold ${NAVY}`}>{monthLabel(month)}</h2>
-          <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} className={arrowButtonClass}>
+          <button
+            type="button"
+            onClick={() => setMonth(shiftMonth(month, 1))}
+            className={arrowButtonClass}
+            aria-label="Next month"
+          >
             →
           </button>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid gap-6 sm:grid-cols-3">
           <Stat label="Income" value={formatDollars(incomeTotal)} valueClass={NAVY} />
           <Stat label="Expenses" value={formatDollars(expenseTotal)} valueClass={NAVY} />
           <Stat label="Net activity" value={netDisplay.text} valueClass={netDisplay.className} />
@@ -390,24 +481,12 @@ function TransactionsPage() {
 
         {message && <p className="mt-6 text-sm text-slate-700">{message}</p>}
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <TransactionBlock
-            type="income"
-            total={incomeTotal}
-            categories={categories}
-            month={month}
-            onSaved={handleSaved}
-            items={incomeItems}
-            loading={loading}
-            categoryNames={categoryNames}
-          />
-          <TransactionBlock
-            type="expense"
-            total={expenseTotal}
-            categories={categories}
-            month={month}
-            onSaved={handleSaved}
-            items={expenseItems}
+        <div className="mt-6 flex flex-col gap-6">
+          <AddTransactionCard categories={categories} month={month} onSaved={handleSaved} />
+          {/* key={month}: a new month starts collapsed on "All" */}
+          <HistoryCard
+            key={month}
+            transactions={transactions}
             loading={loading}
             categoryNames={categoryNames}
           />
