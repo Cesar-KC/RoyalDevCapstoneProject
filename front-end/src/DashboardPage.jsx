@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { buildCategoryRows, groupTotals, monthSummary } from "./budgetMath";
 import Navbar from "./Navbar";
+import SpendingByCategoryChart from "./SpendingByCategoryChart";
+import TrendChart from "./TrendChart";
 
 // Shared looks (same values as the login and register pages)
 const NAVY = "text-[#1b2559]";
-const cardClass = "rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
+const cardClass = "h-full rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
 const linkClass = "text-sm font-semibold text-[#3563e3] hover:underline";
 const buttonLinkClass =
   "inline-block rounded-xl bg-[#3563e3] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-[#2b54cc]";
@@ -250,6 +252,10 @@ function DashboardPage() {
   const [monthTransactions, setMonthTransactions] = useState([]);
   const [recent, setRecent] = useState([]);
   const [recentFailed, setRecentFailed] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [summaryFailed, setSummaryFailed] = useState(false);
+  const [trend, setTrend] = useState([]);
+  const [trendFailed, setTrendFailed] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -261,9 +267,18 @@ function DashboardPage() {
           fetch(`/api/budgets?month=${month}`),
           fetch(`/api/transactions?month=${month}`),
           fetch("/api/transactions/recent?limit=5"),
+          fetch(`/api/summary?month=${month}`),
+          fetch(`/api/summary/trend?month=${month}`),
         ]);
-        const [meResponse, categoriesResponse, budgetResponse, monthResponse, recentResponse] =
-          responses;
+        const [
+          meResponse,
+          categoriesResponse,
+          budgetResponse,
+          monthResponse,
+          recentResponse,
+          summaryResponse,
+          trendResponse,
+        ] = responses;
 
         if (responses.some((response) => response.status === 401) || meResponse.status !== 200) {
           navigate("/login", { replace: true });
@@ -276,6 +291,8 @@ function DashboardPage() {
         const savedBudget = budgetResponse.status === 200 ? await budgetResponse.json() : null;
         const thisMonth = monthResponse.status === 200 ? await monthResponse.json() : [];
         const latest = recentResponse.status === 200 ? await recentResponse.json() : [];
+        const monthSummaryData = summaryResponse.status === 200 ? await summaryResponse.json() : null;
+        const trendData = trendResponse.status === 200 ? await trendResponse.json() : [];
 
         setCategories(allCategories);
         setBudget(savedBudget);
@@ -287,6 +304,10 @@ function DashboardPage() {
         setMonthTransactions(thisMonth);
         setRecent(latest);
         setRecentFailed(recentResponse.status !== 200 || categoriesResponse.status !== 200);
+        setSummary(monthSummaryData);
+        setSummaryFailed(summaryResponse.status !== 200);
+        setTrend(trendData);
+        setTrendFailed(trendResponse.status !== 200);
         setUser(me);
       } catch {
         setMessage("Could not reach the server. Is the backend running?");
@@ -313,6 +334,7 @@ function DashboardPage() {
       <main className="mx-auto max-w-6xl px-6 pb-16">
         <h1 className={`mt-8 text-5xl font-medium tracking-tight ${NAVY}`}>Welcome, {user.name}</h1>
 
+        {/* Row 1: budget | recent transactions. Rows 2-3: full-width charts */}
         <div className="mt-10 grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <BudgetBlock
@@ -329,6 +351,12 @@ function DashboardPage() {
               recentFailed={recentFailed}
               categoriesById={categoriesById}
             />
+          </div>
+          <div className="lg:col-span-5">
+            <SpendingByCategoryChart summary={summary} failed={summaryFailed} />
+          </div>
+          <div className="lg:col-span-5">
+            <TrendChart trend={trend} currentMonth={month} failed={trendFailed} />
           </div>
         </div>
       </main>
