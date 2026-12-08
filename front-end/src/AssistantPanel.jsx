@@ -118,7 +118,7 @@ function AssistantPanel({ open, onClose }) {
       </div>
 
       <p className="border-b border-slate-100 bg-slate-50 px-5 py-2 text-xs text-slate-500">
-        Uses your monthly budget totals. Not financial advice.
+        Uses your budget, this month's transactions and your 6-month trend. Not financial advice.
       </p>
 
       <div className="flex-1 overflow-y-auto px-5 py-4" aria-live="polite">

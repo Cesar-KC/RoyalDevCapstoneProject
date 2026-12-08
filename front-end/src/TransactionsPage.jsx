@@ -269,7 +269,7 @@ function AddTransactionCard({ categories, month, onSaved }) {
   );
 }
 
-// All of the month's transactions in one list: 8 most recent, "Show all" expands and scrolls
+// All of the month's transactions in one list: 3 most recent, "Show all" expands and scrolls
 function HistoryCard({ transactions, loading, categoryNames }) {
   const [filter, setFilter] = useState("all");
   const [expanded, setExpanded] = useState(false);

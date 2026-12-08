@@ -1,4 +1,4 @@
-'''Budget summaries, one user'''
+'''Budget summaries for one user, plus the transaction list the chat assistant reads'''
 
 from datetime import date
 from decimal import Decimal
@@ -193,3 +193,41 @@ def build_trend(db: Session, user_id: int, month: str, months: int = TREND_MONTH
             "saved": month_income - month_spent,
         })
     return trend
+
+
+# Transaction list for the chat assistant
+
+CHAT_TRANSACTION_LIMIT = 200  # keeps the prompt small even for a very busy month
+
+
+def list_month_transactions(
+    db: Session, user_id: int, month: str, limit: int = CHAT_TRANSACTION_LIMIT
+) -> tuple[list[dict], bool]:
+    """
+    One user's transactions for a month, newest first (same order as GET /api/transactions).
+    Only date, type, amount and category name: notes are left out on purpose, so text
+    the user typed never reaches the prompt. Returns (up to `limit` rows, True if there were more).
+    """
+    start, end = month_range(month)
+    rows = db.execute(
+        select(
+            Transaction.transaction_date,
+            Transaction.transaction_type,
+            Transaction.amount,
+            Category.name,
+        )
+        .outerjoin(Category, Transaction.category_id == Category.id)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.transaction_date >= start,
+            Transaction.transaction_date < end,
+        )
+        .order_by(Transaction.transaction_date.desc(), Transaction.id.desc())
+        .limit(limit + 1)  # one extra row tells us whether the list was cut off
+    ).all()
+
+    transactions = [
+        {"date": day, "type": kind, "amount": amount, "category": name or "Uncategorized"}
+        for day, kind, amount, name in rows[:limit]
+    ]
+    return transactions, len(rows) > limit

@@ -14,7 +14,7 @@ from models import User, UserSession, UserBudget, Category, BudgetAllocation, Tr
 from security import new_session_token, hash_token, session_expiry, SESSION_LIFETIME, utc_now, IS_PRODUCTION, COOKIE_SECURE
 from chatbot import ask_assistant, AssistantUnavailable
 from schemas import UserCreate, UserOut, UserLogin, PasswordChange, BudgetCreate, BudgetOut, CategoryOut, TransactionCreate, TransactionOut, MONTH_PATTERN, ChatRequest, ChatResponse, SummaryOut, TrendPointOut
-from summary import build_month_summary, build_trend
+from summary import build_month_summary, build_trend, list_month_transactions
 
 
 
@@ -358,9 +358,11 @@ def chat(
 ):
     # The user comes from the session cookie, so the assistant only ever sees their own budget
     summary = build_month_summary(db, current_user.id, chat_in.month)
+    trend = build_trend(db, current_user.id, chat_in.month)
+    transactions, truncated = list_month_transactions(db, current_user.id, chat_in.month)
 
     try:
-        reply = ask_assistant(chat_in.message, summary)
+        reply = ask_assistant(chat_in.message, summary, trend, transactions, truncated)
     except AssistantUnavailable as error:
         # Log what failed, never the user's message
         print(f"Assistant unavailable for user {current_user.id}: {error}")
