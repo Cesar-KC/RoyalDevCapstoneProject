@@ -360,9 +360,10 @@ def chat(
     summary = build_month_summary(db, current_user.id, chat_in.month)
     trend = build_trend(db, current_user.id, chat_in.month)
     transactions, truncated = list_month_transactions(db, current_user.id, chat_in.month)
+    history = [turn.model_dump() for turn in chat_in.history]  # plain {"role", "content"} dicts
 
     try:
-        reply = ask_assistant(chat_in.message, summary, trend, transactions, truncated)
+        reply = ask_assistant(chat_in.message, history, summary, trend, transactions, truncated)
     except AssistantUnavailable as error:
         # Log what failed, never the user's message
         print(f"Assistant unavailable for user {current_user.id}: {error}")

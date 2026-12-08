@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from decimal import Decimal
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 
 MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 
@@ -98,10 +98,37 @@ class TransactionOut(BaseModel):
 
 # --- AI assistant schemas (POST /api/chatbot) ---
 
+CHAT_HISTORY_MAX = 6  # last 3 exchanges (user + assistant)
+CHAT_USER_MAX_LENGTH = 500
+CHAT_ASSISTANT_MAX_LENGTH = 4000
+
+
+class ChatTurn(BaseModel):
+    # One earlier message in the open chat, sent back by the browser
+    role: Literal["user", "assistant"]
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=CHAT_ASSISTANT_MAX_LENGTH)]
+
+    @model_validator(mode="after")
+    def check_user_length(self):
+        if self.role == "user" and len(self.content) > CHAT_USER_MAX_LENGTH:
+            raise ValueError(f"user turns must be at most {CHAT_USER_MAX_LENGTH} characters")
+        return self
+
+
 class ChatRequest(BaseModel):
     # Spaces are trimmed first, so "   " counts as empty and is rejected
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=CHAT_USER_MAX_LENGTH)]
     month: str = Field(pattern=MONTH_PATTERN)  # the user's local month, e.g. "2026-11"
+    history: list[ChatTurn] = Field(default_factory=list, max_length=CHAT_HISTORY_MAX)  # oldest first
+
+    @model_validator(mode="after")
+    def check_history_order(self):
+        # user, assistant, user, assistant... so the new message is the next user turn
+        if len(self.history) % 2 != 0 or any(
+            turn.role != ("user" if i % 2 == 0 else "assistant") for i, turn in enumerate(self.history)
+        ):
+            raise ValueError("history must alternate user/assistant, starting with user and ending with assistant")
+        return self
 
 
 class ChatResponse(BaseModel):

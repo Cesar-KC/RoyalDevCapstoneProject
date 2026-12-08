@@ -4,6 +4,8 @@ import { useNavigate } from "react-router";
 // Shared looks (same values as the other pages)
 const NAVY = "text-[#1b2559]";
 const MAX_LENGTH = 500; // same limit as ChatRequest on the backend
+const HISTORY_MAX_PAIRS = 3; // backend accepts up to 6 earlier messages
+const ASSISTANT_MAX_LENGTH = 4000; // same limit as ChatTurn on the backend
 
 const SUGGESTIONS = [
   "How am I doing this month?",
@@ -15,6 +17,22 @@ const SUGGESTIONS = [
 function currentMonth() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+// Earlier exchanges to send with the next question: only user messages that got an
+// assistant reply (skips error bubbles), so roles always alternate user -> assistant
+function buildHistory(messages) {
+  const history = [];
+  for (let i = 0; i < messages.length - 1; i++) {
+    if (messages[i].role === "user" && messages[i + 1].role === "assistant") {
+      history.push(
+        { role: "user", content: messages[i].text },
+        // Array.from counts characters like Python, so an emoji is never cut in half
+        { role: "assistant", content: Array.from(messages[i + 1].text).slice(0, ASSISTANT_MAX_LENGTH).join("") },
+      );
+    }
+  }
+  return history.slice(-HISTORY_MAX_PAIRS * 2);
 }
 
 const BUBBLE = {
@@ -58,6 +76,7 @@ function AssistantPanel({ open, onClose }) {
     const message = text.trim();
     if (!message || waiting) return;
 
+    const history = buildHistory(messages); // before the new message is added
     addMessage("user", message);
     setInput("");
     setWaiting(true);
@@ -66,7 +85,7 @@ function AssistantPanel({ open, onClose }) {
       const response = await fetch("/api/chatbot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, month: currentMonth() }),
+        body: JSON.stringify({ message, month: currentMonth(), history }),
       });
 
       if (response.status === 200) {
