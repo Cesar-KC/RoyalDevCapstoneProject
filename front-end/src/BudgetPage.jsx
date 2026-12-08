@@ -13,7 +13,7 @@ const PLANS = [
 
 // Shared looks (same values as the login, register, and dashboard pages)
 const NAVY = "text-[#1b2559]";
-const cardClass = "rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
+const cardClass = "rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60";
 const inputClass =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
 const labelClass = "text-sm font-semibold text-slate-700";
@@ -395,8 +395,8 @@ function BudgetPage() {
       <div className="min-h-screen bg-slate-50">
         <Navbar />
 
-        <main className="mx-auto max-w-6xl px-6 pb-12 pt-8">
-          <h1 className={`text-5xl font-medium tracking-tight ${NAVY}`}>Budget Overview</h1>
+        <main className="mx-auto max-w-[1536px] px-6 pb-12 lg:px-10">
+          <h1 className={`mt-2 text-4xl font-medium tracking-tight ${NAVY}`}>Budget Overview</h1>
           <div className="mt-6 flex flex-wrap gap-3">
             <span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-lg text-slate-900">
               {monthLabel(budget.month)} Expected Budget Allowance:{" "}
@@ -411,7 +411,7 @@ function BudgetPage() {
             </span>
           </div>
 
-          <div className="mt-8 flex flex-col gap-6">
+          <div className="mt-4 flex flex-col gap-6">
             <CollapsibleCard title="Planned Budget Allocation" defaultOpen>
               {/* Needs on the left, Wants and Savings stacked on the right (one column on small screens) */}
               <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -528,14 +528,14 @@ function BudgetPage() {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-6 pb-12 pt-8">
-        <h1 className={`text-5xl font-medium tracking-tight ${NAVY}`}>
+      <main className="mx-auto max-w-[1536px] px-6 pb-12 lg:px-10">
+        <h1 className={`mt-2 text-4xl font-medium tracking-tight ${NAVY}`}>
           Create your budget for {monthLabel(month)}
         </h1>
 
         <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-6">
           <section className={cardClass}>
-            <label className="flex flex-col gap-2">
+            <label className="flex max-w-sm flex-col gap-2">
               <span className={labelClass}>Expected budget for {monthLabel(month)} ($)</span>
               <input
                 type="number"

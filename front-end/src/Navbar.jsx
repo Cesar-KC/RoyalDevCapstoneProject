@@ -48,7 +48,7 @@ function Navbar() {
               Transactions
             </NavLink>
             <NavLink to="/profile" className={pillClass}>
-              Profile
+              Account
             </NavLink>
             <button
               onClick={handleLogout}

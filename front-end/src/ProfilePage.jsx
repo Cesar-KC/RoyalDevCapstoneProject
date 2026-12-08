@@ -4,7 +4,7 @@ import Navbar from "./Navbar";
 
 // Shared looks (same values as the dashboard and budget pages)
 const NAVY = "text-[#1b2559]";
-const cardClass = "rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60";
+const cardClass = "rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60";
 const inputClass =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
 const labelClass = "text-sm font-semibold text-slate-700";
@@ -120,12 +120,12 @@ function ProfilePage() {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-6 pb-12 pt-8">
-        <h1 className={`text-5xl font-medium tracking-tight ${NAVY}`}>Profile & Settings</h1>
+      <main className="mx-auto max-w-[1536px] px-6 pb-12 lg:px-10">
+        <h1 className={`mt-2 text-4xl font-medium tracking-tight ${NAVY}`}>Account Information</h1>
 
-        <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h2 className={`text-xl ${NAVY}`}>Profile</h2>
+            <h2 className={`text-3xl ${NAVY}`}>Profile</h2>
             <ul className="mt-6 divide-y divide-slate-100">
               <InfoRow label="Name" value={user.name} />
               <InfoRow label="Username" value={user.username} />
@@ -135,7 +135,7 @@ function ProfilePage() {
           </section>
 
           <section className={cardClass}>
-            <h2 className={`text-xl ${NAVY}`}>Settings</h2>
+            <h2 className={`text-3xl ${NAVY}`}>Settings</h2>
 
             <form onSubmit={handlePasswordSubmit} className="mt-6 flex flex-col gap-4">
               <h3 className={`font-semibold ${NAVY}`}>Change password</h3>
