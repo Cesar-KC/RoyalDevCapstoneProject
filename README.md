@@ -261,4 +261,5 @@ All endpoints except register and login require a valid session cookie; otherwis
 **Technical:**
 
 - A navigation menu for phone screens.
+- Limited Sign-in attempts
 - Cloud hosting (Docker on a cloud provider) instead of the laptop and ngrok.
