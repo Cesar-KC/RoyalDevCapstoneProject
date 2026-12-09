@@ -1,7 +1,7 @@
 import bcrypt
 from datetime import date
 
-from fastapi import Depends, FastAPI, HTTPException, status, Response, Cookie, Query
+from fastapi import Depends, FastAPI, HTTPException, status, Response, Cookie, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy import select, update
@@ -32,6 +32,27 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+
+# Security headers on every backend response (ZAP findings), headers for production security, skips docs which are dev only
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+}
+DOCS_PATHS = ("/docs", "/redoc")
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    if not request.url.path.startswith(DOCS_PATHS):
+        for name, value in SECURITY_HEADERS.items():
+            response.headers[name] = value
+    return response
 
 
 
