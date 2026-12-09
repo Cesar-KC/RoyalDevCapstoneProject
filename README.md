@@ -183,7 +183,7 @@ All endpoints except register and login require a valid session cookie; otherwis
 - [x] Data visualization (charts)
 - [x] Account page (profile and password change)
 - [x] Thin Deployment 
-- [ ] Automated testing
+- [x] Automated testing(pytest)
 
 
 ## Future Development
