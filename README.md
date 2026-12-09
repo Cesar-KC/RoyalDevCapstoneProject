@@ -2,20 +2,23 @@
 
 A full-stack personal budgeting application built as a senior capstone project at UMKC (Commerce Bank Personal Finance & Budgeting Assistant).
 
-**Status:** users can register, log in, create a monthly budget with a plan and category allocations, record income and expenses, compare their plan with actual spending, see their spending and monthly trends in charts, and ask an AI assistant about their budget.
+Users can register, log in, create a monthly budget with a plan and category allocations, record income and expenses, compare their plan with actual spending, see their spending and monthly trends in charts, and ask an AI assistant about their budget.
 
-**Live demo:** https://royal-budget.vercel.app. Needs backend and ngrok running on the host laptop (see [Running the Live Demo](#running-the-live-demo)). 
+**Live demo:** https://royal-budget.vercel.app. It needs the backend and ngrok running on the host laptop (see [Running the Live Demo](#running-the-live-demo)).
+
+**How to use the app:** see the [User Guide](docs/RoyalDev_User_Guide.pdf).
+
 
 ## Features
 
-- **Accounts and sessions:** register, log in, and log out. Sessions use a secure cookie and expire after 12 hours (NIST 800-63B AAL2).
-- **Monthly budget:** set an expected budget for the month, choose a plan (Balanced 50/30/20, Save more 40/20/40, Essentials 60/20/20), and split needs and wants across categories. Allocate planned spending. Warnings show when the plan goes over a target, but never blocks.
-- **Plan vs. actual:** the budget page shows spending and remaining amounts per category, income received, budget used, and projected savings for the month.
-- **Transactions:** record income or expense transcations, and displays transaction history.
-- **Dashboard (Home):** the current month's budget,recent transactions this month, and two charts:
+- **Accounts and sessions:** register, log in and log out. Sessions use a secure cookie and expire after 12 hours (NIST 800-63B AAL2).
+- **Monthly budget:** set the expected income for the month, choose a plan (Balanced 50/30/20, Save more 40/20/40, Essentials 60/20/20) and split needs and wants across categories. Warnings show when the plan goes over a target, but never block saving.
+- **Plan vs. actual:** the Budget page shows spending and remaining amounts per category, income received, budget used and projected savings for the month.
+- **Transactions:** record income or expenses with an Expense/Income toggle, and browse each month's history.
+- **Dashboard (Home):** the current month's budget, this month's recent transactions, and two charts:
   - **Monthly Trend:** income vs. spending over the last 6 months.
   - **Spending by Category:** planned vs. spent for each category this month, with overspending in red.
-- **AI assistant:** a chat panel powered by Claude Haiku, it assist the user with anything relevant with the budget app, replies are plain text and not financial advice.
+- **AI assistant:** a chat panel powered by Claude Haiku that answers questions about the user's own budget, transactions and trends. Replies are plain text and not financial advice.
 - **Account:** view name, username, email and member-since date, and change the password.
 
 
@@ -27,45 +30,50 @@ A full-stack personal budgeting application built as a senior capstone project a
 | Backend  | Python, FastAPI, SQLAlchemy, Pydantic, bcrypt                     |
 | AI       | Anthropic API (Claude Haiku) via the `anthropic` Python SDK       |
 | Database | MySQL                                                             |
+| Testing  | pytest, pytest-cov, FastAPI TestClient                            |
 
-Tested with Python 3.13, Node.js 24, and MySQL 9.6.
+Tested with Python 3.13, Node.js 24 and MySQL 9.6.
 
 
 ## Project Structure
 
 ```
 RoyalDevCapstoneProject/
-├── back-end/              FastAPI application
-│   ├── main.py            App setup, CORS, and all API routes
-│   ├── database.py        Database connection 
-│   ├── models.py          SQLAlchemy (models mySQL database tables)
-│   ├── schemas.py         Pydantic schemas (API request/response shapes and validation)
-│   ├── security.py        Session token creation, hashing, and expiry
-│   ├── summary.py         Monthly summary of user
-│   ├── chatbot.py         AI prompt rules, user context, Claude call
+├── back-end/                  FastAPI application
+│   ├── main.py                App setup, CORS and all API routes
+│   ├── database.py            Database connection
+│   ├── models.py              SQLAlchemy models (database tables)
+│   ├── schemas.py             Pydantic schemas (request/response shapes and validation)
+│   ├── security.py            Session token creation, hashing and expiry
+│   ├── summary.py             Monthly summary, 6-month trend and transactions for the assistant
+│   ├── chatbot.py             AI prompt rules, user context and the Claude call
+│   ├── tests/                 Automated tests (pytest)
+│   ├── pytest.ini             pytest settings
+│   ├── .coveragerc            Coverage settings
 │   ├── requirements.txt
-│   └── .env.example       Template for local settings
-├── front-end/             React app(Vite)
-│   ├── vite.config.js     Tailwind plugin and the /api proxy to the backend
-│   ├── vercel.json        forwards /api to the ngrok tunnel, everything else to the app
+│   ├── requirements-dev.txt   requirements.txt plus the test tools
+│   └── .env.example           Template for local settings
+├── front-end/                 React app (Vite)
+│   ├── vite.config.js         Tailwind plugin and the /api proxy to the backend
+│   ├── vercel.json            Forwards /api to the ngrok tunnel, everything else to the app
 │   └── src/
-│       ├── main.jsx                 Entry point
-│       ├── App.jsx                  Routes
-│       ├── index.css                Tailwind 
-│       ├── Navbar.jsx               Navigation pill panel
-│       ├── AssistantPanel.jsx       AI assistant chat panel
+│       ├── main.jsx                     Entry point
+│       ├── App.jsx                      Routes
+│       ├── index.css                    Tailwind
+│       ├── Navbar.jsx                   Navigation bar
+│       ├── AssistantPanel.jsx           AI assistant chat panel
 │       ├── LoginPage.jsx
 │       ├── RegisterPage.jsx
-│       ├── DashboardPage.jsx        
-│       ├── TrendChart.jsx           
-│       ├── SpendingByCategoryChart.jsx  
-│       ├── BudgetPage.jsx           
-│       ├── TransactionsPage.jsx     
-│       ├── ProfilePage.jsx          
-│       └── budgetMath.js            
+│       ├── DashboardPage.jsx            Home: budget card, recent transactions, charts
+│       ├── TrendChart.jsx               Monthly Trend chart
+│       ├── SpendingByCategoryChart.jsx  Spending by Category chart
+│       ├── BudgetPage.jsx               Create and view a month's budget
+│       ├── TransactionsPage.jsx         Add transactions and browse history
+│       ├── ProfilePage.jsx              Account details and password change
+│       └── budgetMath.js                Budget page calculations
 ├── database/
-│   └── schema.sql         Creates the database, all tables, and seed categories
-└── docs/                  Project documents (charter, plan, requirements, architecture, use cases, schema, test plan and specification)
+│   └── schema.sql             Creates the database, all tables and seed categories
+└── docs/                      Project documents (see Documentation below)
 ```
 
 
@@ -73,7 +81,7 @@ RoyalDevCapstoneProject/
 
 ### 1. Database
 
-Run `database/schema.sql` as an admin user (e.g., root) in MySQL Workbench. It creates the `db_budget_app` database, six tables (`users`, `sessions`, `categories`, `budgets`, `budget_allocations`, `transactions`), and seeds 14 categories.
+Run `database/schema.sql` as an admin user (e.g., root) in MySQL Workbench. It creates the `db_budget_app` database, six tables (`users`, `sessions`, `categories`, `budgets`, `budget_allocations`, `transactions`) and seeds 14 categories.
 
 > **Development only:** the script drops and recreates every table, so all existing data is lost each time it runs.
 
@@ -109,8 +117,6 @@ npm install
 ```
 
 
-
-
 ## Running the App Locally
 
 Use two terminals:
@@ -124,12 +130,10 @@ Open the app at **http://localhost:5173**. The Vite dev server forwards every `/
 
 Everything runs offline except the AI assistant, which needs an internet connection to reach the Anthropic API.
 
-Interactive API docs (Swagger) are available at http://127.0.0.1:8000/docs. To call protected endpoints there, run `POST /api/login` on that page first.
+Interactive API docs (Swagger) are at http://127.0.0.1:8000/docs. To call protected endpoints there, run `POST /api/login` on that page first.
 
 
-
-
-## Running the App Live
+## Running the Live Demo
 
 The live demo uses a thin deployment: the React app is hosted on Vercel, and the backend and database stay on the host laptop, reached through an ngrok tunnel.
 
@@ -148,6 +152,29 @@ On the host laptop, use two terminals:
 If the backend moves off ngrok, update the address in `front-end/vercel.json` and remove the ngrok header block in `front-end/src/main.jsx`.
 
 
+## Testing
+
+The automated tests cover the backend: accounts and sessions, budgets, transactions, the summary math, data ownership, security settings, the AI endpoint (with a fake AI, so no API credit is used) and the account page. They run against a separate test database and never touch `db_budget_app`.
+
+**One-time setup:** create `db_budget_app_test` from a copy of `database/schema.sql` (change its two `db_budget_app` lines to `db_budget_app_test`), then give the app's user access:
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON db_budget_app_test.* TO 'budget_app_user'@'localhost';
+```
+
+**Run the tests:**
+
+```bash
+cd back-end
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest --cov --cov-report=term-missing
+```
+
+Current result: 127 passed, 98% backend coverage.
+
+Manual test cases, results and incidents are in the [Test Plan](docs/RoyalDev_Test_Plan.pdf), [Test Specification](docs/RoyalDev_Test_Specification.pdf) and [Test Report](docs/RoyalDev_Test_Report.pdf).
+
 
 ## API Endpoints
 
@@ -164,17 +191,34 @@ All endpoints except register and login require a valid session cookie; otherwis
 | GET | `/api/budgets?month=YYYY-MM` | Get the budget for a month, with allocations | 200 OK, 401, 404 No budget, 422 |
 | POST | `/api/budgets` | Create the budget for a month, with allocations | 201 Created, 401, 409 Already exists, 422 |
 | GET | `/api/transactions?month=YYYY-MM` | List a month's transactions, newest first | 200 OK, 401, 422 |
-| GET | `/api/transactions/recent?limit=N` | Newest transactions across all months (limit 1–20, default 3) | 200 OK, 401, 422 |
 | POST | `/api/transactions` | Record an income or expense | 201 Created, 401, 422 |
 | GET | `/api/summary?month=YYYY-MM` | A month's plan vs. actual per category, with savings figures (Spending by Category chart) | 200 OK, 401, 422 |
 | GET | `/api/summary/trend?month=YYYY-MM` | Income, spending, plan and savings for the 6 months ending with `month` (Monthly Trend chart) | 200 OK, 401, 422 |
 | POST | `/api/chatbot` | Ask the AI assistant a question (message up to 500 characters, optional recent history) | 200 OK, 401, 422, 503 Assistant unavailable |
 
 
+## Documentation
+
+| Document | What it covers |
+|----------|----------------|
+| [User Guide](docs/RoyalDev_User_Guide.pdf) | How to use every page of the app |
+| [Project Charter](docs/RoyalDev_ProjectCharter_v1.0.pdf) | Goals, scope, stakeholders and resources |
+| [Project Plan](docs/RoyalDev_ProjectPlan_v1.0.pdf) | Sprints, schedule, staffing and risks |
+| [Requirements](docs/RoyalDev_ProjectRequirements_v1.0.pdf) | Functional and nonfunctional requirements, business rules |
+| [Use Cases](docs/RoyalDev_UseCases.pdf) | Use case descriptions |
+| [System Architecture](docs/RoyalDev_SystemArchitecture_v1.0.pdf) | Components, data flow and security design |
+| [Database Schema](docs/RoyalDev_DB_Schema_v1.0.pdf) | Tables, keys and relationships |
+| [Test Plan](docs/RoyalDev_Test_Plan.pdf) | Testing approach, environment and pass/fail criteria |
+| [Test Specification](docs/RoyalDev_Test_Specification.pdf) | Test cases, test data and requirements traceability |
+| [Test Report](docs/RoyalDev_Test_Report.pdf) | Test results, incidents and known limitations |
+| [Team Effort Estimation](docs/RoyalDev_Team_Effort_Estimation.pdf) | Roles, responsibilities and effort by member |
+| [Jira Export](docs/RoyalDev_Jira_Export_RBA.csv) | All Jira tasks and stories |
+
+
 ## Roadmap
 
 - [x] User registration and login
-- [x] Sessions (secure cookie, 12 hour-expiry (NIST 800-63B AAL2), logout)
+- [x] Sessions (secure cookie, 12-hour expiry (NIST 800-63B AAL2), logout)
 - [x] Monthly budget creation with plans and category allocations
 - [x] Income and expense transactions
 - [x] Plan vs. actual on the budget page and dashboard
@@ -182,8 +226,8 @@ All endpoints except register and login require a valid session cookie; otherwis
 - [x] AI budgeting assistant
 - [x] Data visualization (charts)
 - [x] Account page (profile and password change)
-- [x] Thin Deployment 
-- [x] Automated testing(pytest)
+- [x] Thin deployment
+- [x] Automated testing
 
 
 ## Future Development
@@ -197,6 +241,7 @@ All endpoints except register and login require a valid session cookie; otherwis
 - Handle unplanned spending more gently (compare group totals with the plan's target, or label $0-planned categories as "Unplanned" instead of red).
 - Custom categories (add, rename, archive), plus "Other needs" and "Other wants" categories.
 - Edit and delete transactions, and scheduled (recurring) payments.
+- Block future-dated transactions.
 - Move the budget page to `/api/summary` so all budget math lives in one place.
 
 **Charts:**
@@ -211,7 +256,7 @@ All endpoints except register and login require a valid session cookie; otherwis
 
 - Edit name and email, sign out of all devices, delete account, and password reset.
 - Session inactivity timeout (log out after 30 minutes of inactivity).
-- Dark mode and other web accessibility/customization
+- Dark mode and other accessibility and customization options.
 
 **Technical:**
 
