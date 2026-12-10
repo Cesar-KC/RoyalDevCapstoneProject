@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
 
 function LoginPage() {
@@ -12,6 +12,32 @@ function LoginPage() {
     password: "",
   });
   const [message, setMessage] = useState("");
+  // True until we know whether the user still has a valid session
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  // Persistent sessions: if the session cookie is still valid, skip the login form
+  useEffect(() => {
+    let cancelled = false;
+
+    async function checkSession() {
+      try {
+        const response = await fetch("/api/me");
+        if (cancelled) return;
+        if (response.status === 200) {
+          navigate("/dashboard", { replace: true });
+          return;
+        }
+      } catch {
+        // Server unreachable: fall through and show the login form
+      }
+      if (!cancelled) setCheckingSession(false);
+    }
+
+    checkSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -44,6 +70,11 @@ function LoginPage() {
     } catch {
       setMessage("Could not reach the server. Is the backend running?");
     }
+  }
+
+  // Blank page while checking, so a signed-in user never sees the form flash
+  if (checkingSession) {
+    return <div className="min-h-screen bg-slate-50" />;
   }
 
   return (
