@@ -213,6 +213,7 @@ All endpoints except register and login require a valid session cookie; otherwis
 | [Test Report](docs/RoyalDev_Test_Report.pdf) | Test results, incidents and known limitations |
 | [Team Effort Estimation](docs/RoyalDev_Team_Effort_Estimation.pdf) | Roles, responsibilities and effort by member |
 | [Jira Export](docs/RoyalDev_Jira_Export_RBA.csv) | All Jira tasks and stories |
+| [OWASP ZAP Report](docs/RoyalDev_OWASP_ZAP_Report.pdf) | Final security scan results |
 
 
 ## Roadmap
@@ -228,6 +229,7 @@ All endpoints except register and login require a valid session cookie; otherwis
 - [x] Account page (profile and password change)
 - [x] Thin deployment
 - [x] Automated testing
+- [x] OWASP ZAP security scan and fixes
 
 
 ## Future Development
